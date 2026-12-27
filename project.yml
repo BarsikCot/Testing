@@ -10,6 +10,9 @@ targets:
     platform: iOS
     sources:
       - path: HelloApp
+    resources:
+      - path: Assets/meow_badge.png
+      - path: Assets/meow_badge.svg
     info:
       path: HelloApp/Info.plist
       properties:
