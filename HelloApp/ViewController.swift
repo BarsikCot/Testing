@@ -2,18 +2,18 @@ import UIKit
 
 final class ViewController: UIViewController {
     private let dynamicIslandPlaque = DynamicIslandPlaqueView()
-    private let navigationController = UINavigationController()
+    private let appNavigationController = UINavigationController()
     private var showingChats = false
 
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = .systemBackground
 
-        addChild(navigationController)
-        navigationController.view.frame = view.bounds
-        navigationController.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
-        view.addSubview(navigationController.view)
-        navigationController.didMove(toParent: self)
+        addChild(appNavigationController)
+        appNavigationController.view.frame = view.bounds
+        appNavigationController.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        view.addSubview(appNavigationController.view)
+        appNavigationController.didMove(toParent: self)
 
         view.addSubview(dynamicIslandPlaque)
         TelegramService.shared.start()
@@ -43,7 +43,7 @@ final class ViewController: UIViewController {
 
     private func updateRootViewController() {
         let isReady = TelegramService.shared.authorizationState == .ready
-        guard isReady != showingChats || navigationController.viewControllers.isEmpty else {
+        guard isReady != showingChats || appNavigationController.viewControllers.isEmpty else {
             return
         }
 
@@ -51,7 +51,7 @@ final class ViewController: UIViewController {
         let rootViewController: UIViewController = isReady
             ? TelegramChatsViewController()
             : TelegramLoginViewController()
-        navigationController.setViewControllers([rootViewController], animated: false)
-        navigationController.setNavigationBarHidden(!isReady, animated: false)
+        appNavigationController.setViewControllers([rootViewController], animated: false)
+        appNavigationController.setNavigationBarHidden(!isReady, animated: false)
     }
 }
