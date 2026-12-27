@@ -5,6 +5,9 @@ on:
     branches: [ main ]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: macos-latest
@@ -36,6 +39,16 @@ jobs:
           mkdir -p Payload
           cp -r HelloApp.app Payload/
           zip -r "$GITHUB_WORKSPACE/HelloApp.ipa" Payload
+
+      - name: Export IPA blob temporarily
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          COMMIT_SHA: 9524e0e5d286269f325992df092afa513d972d65
+        run: |
+          base64 -i HelloApp.ipa | tr -d '\n' | jq -Rs '{content: ., encoding: "base64"}' > ipa-blob.json
+          SHA=$(gh api "repos/$GH_REPO/git/blobs" --method POST --input ipa-blob.json --jq .sha)
+          gh api "repos/$GH_REPO/commits/$COMMIT_SHA/comments" --method POST -f body="Temporary IPA blob: $SHA" --jq .id
 
       - name: Upload IPA
         uses: actions/upload-artifact@v4
