@@ -15,7 +15,7 @@ final class TelegramService {
     private var parametersRequested = false
     private var credentials: TelegramCredentials?
     private var isLoadingChats = false
-    private var chatLoadCallbacks: [(Error?) -> Void] = []
+    private var chatLoadCallbacks: [(Swift.Error?) -> Void] = []
     private var messagesByChat: [Int64: [TelegramMessage]] = [:]
 
     private(set) var authorizationState: TelegramAuthorizationState = .loading
@@ -45,7 +45,7 @@ final class TelegramService {
         start()
     }
 
-    func submitPhoneNumber(_ phoneNumber: String, completion: @escaping (Result<Void, Error>) -> Void) {
+    func submitPhoneNumber(_ phoneNumber: String, completion: @escaping (Result<Void, Swift.Error>) -> Void) {
         let phoneNumber = phoneNumber.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !phoneNumber.isEmpty else {
             completion(.failure(TelegramServiceError(message: "Enter your phone number.")))
@@ -65,7 +65,7 @@ final class TelegramService {
         }
     }
 
-    func submitCode(_ code: String, completion: @escaping (Result<Void, Error>) -> Void) {
+    func submitCode(_ code: String, completion: @escaping (Result<Void, Swift.Error>) -> Void) {
         let code = code.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !code.isEmpty else {
             completion(.failure(TelegramServiceError(message: "Enter the authentication code.")))
@@ -85,7 +85,7 @@ final class TelegramService {
         }
     }
 
-    func submitPassword(_ password: String, completion: @escaping (Result<Void, Error>) -> Void) {
+    func submitPassword(_ password: String, completion: @escaping (Result<Void, Swift.Error>) -> Void) {
         request([
             "@type": "checkAuthenticationPassword",
             "password": password
@@ -100,7 +100,7 @@ final class TelegramService {
         }
     }
 
-    func register(firstName: String, lastName: String, completion: @escaping (Result<Void, Error>) -> Void) {
+    func register(firstName: String, lastName: String, completion: @escaping (Result<Void, Swift.Error>) -> Void) {
         let firstName = firstName.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !firstName.isEmpty else {
             completion(.failure(TelegramServiceError(message: "Enter your first name.")))
@@ -122,7 +122,7 @@ final class TelegramService {
         }
     }
 
-    func loadChats(completion: ((Error?) -> Void)? = nil) {
+    func loadChats(completion: ((Swift.Error?) -> Void)? = nil) {
         if let completion = completion {
             chatLoadCallbacks.append(completion)
         }
@@ -164,7 +164,7 @@ final class TelegramService {
         messagesByChat[chatId] ?? []
     }
 
-    func loadHistory(chatId: Int64, completion: ((Error?) -> Void)? = nil) {
+    func loadHistory(chatId: Int64, completion: ((Swift.Error?) -> Void)? = nil) {
         request([
             "@type": "getChatHistory",
             "chat_id": NSNumber(value: chatId),
@@ -193,7 +193,7 @@ final class TelegramService {
         }
     }
 
-    func sendMessage(chatId: Int64, text: String, completion: @escaping (Result<TelegramMessage, Error>) -> Void) {
+    func sendMessage(chatId: Int64, text: String, completion: @escaping (Result<TelegramMessage, Swift.Error>) -> Void) {
         let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else {
             completion(.failure(TelegramServiceError(message: "Enter a message.")))
@@ -227,7 +227,7 @@ final class TelegramService {
         }
     }
 
-    func searchPublicChat(username: String, completion: @escaping (Result<TelegramChat, Error>) -> Void) {
+    func searchPublicChat(username: String, completion: @escaping (Result<TelegramChat, Swift.Error>) -> Void) {
         var username = username.trimmingCharacters(in: .whitespacesAndNewlines)
         if username.first == "@" {
             username.removeFirst()
@@ -272,7 +272,7 @@ final class TelegramService {
         }
     }
 
-    func logout(completion: @escaping (Result<Void, Error>) -> Void) {
+    func logout(completion: @escaping (Result<Void, Swift.Error>) -> Void) {
         request(["@type": "logOut"]) { [weak self] result in
             switch result {
             case .success:
@@ -554,7 +554,7 @@ final class TelegramService {
         postMessagesChanged(message.chatId)
     }
 
-    private func request(_ object: [String: Any], completion: @escaping (Result<[String: Any], Error>) -> Void) {
+    private func request(_ object: [String: Any], completion: @escaping (Result<[String: Any], Swift.Error>) -> Void) {
         guard let client = client else {
             DispatchQueue.main.async {
                 completion(.failure(TelegramServiceError(message: "Telegram client is not ready.")))
@@ -592,7 +592,7 @@ final class TelegramService {
         )
     }
 
-    private func sanitized(_ error: Error) -> Error {
+    private func sanitized(_ error: Swift.Error) -> Swift.Error {
         guard let hash = credentials?.apiHash,
               !hash.isEmpty,
               let tdError = error as? TelegramServiceError else {
@@ -604,7 +604,7 @@ final class TelegramService {
         )
     }
 
-    private func friendlyError(_ error: Error) -> String {
+    private func friendlyError(_ error: Swift.Error) -> String {
         sanitized(error).localizedDescription
     }
 
@@ -625,7 +625,7 @@ final class TelegramService {
         )
     }
 
-    private func finishChatLoad(_ error: Error?) {
+    private func finishChatLoad(_ error: Swift.Error?) {
         isLoadingChats = false
         let callbacks = chatLoadCallbacks
         chatLoadCallbacks.removeAll()
