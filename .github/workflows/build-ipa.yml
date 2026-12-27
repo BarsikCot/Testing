@@ -13,7 +13,19 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Install XcodeGen
-        run: brew install xcodegen
+        run: |
+          mkdir -p "$RUNNER_TEMP/xcodegen"
+          curl -fL --retry 3 --connect-timeout 15 \
+            https://github.com/yonaskolb/XcodeGen/releases/download/2.49.1/xcodegen.zip \
+            -o "$RUNNER_TEMP/xcodegen.zip"
+          unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP/xcodegen"
+          xcodegen_binary="$(find "$RUNNER_TEMP/xcodegen" -type f -name XcodeGen -print -quit)"
+          if [ -z "$xcodegen_binary" ]; then
+            echo "XcodeGen binary was not found in the release archive." >&2
+            exit 1
+          fi
+          echo "$(dirname "$xcodegen_binary")" >> "$GITHUB_PATH"
+          xcodegen --version
 
       - name: Generate Xcode project
         run: |
