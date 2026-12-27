@@ -30,6 +30,12 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             -derivedDataPath build
 
+      - name: Inject Telegram configuration
+        env:
+          TELEGRAM_API_ID: "29384758"
+          TELEGRAM_API_HASH: ${{ secrets.TELEGRAM_API_HASH }}
+        run: python3 Scripts/inject_telegram_config.py build/Build/Products/Release-iphoneos/HelloApp.app
+
       - name: Package IPA
         run: |
           cd build/Build/Products/Release-iphoneos

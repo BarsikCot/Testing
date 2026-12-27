@@ -9,3 +9,7 @@ DerivedData/
 # Xcode локальные файлы
 .DS_Store
 *.xcuserstate
+
+# Локальные учётные данные Telegram не должны попадать в Git
+**/TelegramConfig.plist
+__pycache__/

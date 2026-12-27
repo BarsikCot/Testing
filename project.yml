@@ -4,12 +4,19 @@ options:
   deploymentTarget:
     iOS: "14.0"
   createIntermediateGroups: true
+packageDependencies:
+  TDLibKit:
+    url: https://github.com/Swiftgram/TDLibKit
+    exactVersion: 1.5.2-tdlib-1.8.71-96f502d3
 targets:
   HelloApp:
     type: application
     platform: iOS
     sources:
       - path: HelloApp
+    dependencies:
+      - package: TDLibKit
+        product: TDLibKit
     resources:
       - path: Assets/meow_badge.png
       - path: Assets/meow_badge.svg
