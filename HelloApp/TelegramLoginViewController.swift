@@ -3,7 +3,7 @@ import UIKit
 final class TelegramLoginViewController: UIViewController {
     private let scrollView = UIScrollView()
     private let stackView = UIStackView()
-    private let titleLabel =UILabel()
+    private let titleLabel = UILabel()
     private let subtitleLabel = UILabel()
     private let statusLabel = UILabel()
     private let phoneTextField = UITextField()
