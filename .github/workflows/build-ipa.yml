@@ -22,7 +22,7 @@ jobs:
               -o "$RUNNER_TEMP/xcodegen.zip"
             unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP/xcodegen"
             unzip -l "$RUNNER_TEMP/xcodegen.zip" | head -40
-            xcodegen_binary="$(find "$RUNNER_TEMP/xcodegen" -type f -name XcodeGen -print -quit)"
+            xcodegen_binary="$(find "$RUNNER_TEMP/xcodegen" -type f -iname xcodegen -print -quit)"
             if [ -z "$xcodegen_binary" ]; then
               echo "XcodeGen binary was not found in the release archive." >&2
               find "$RUNNER_TEMP/xcodegen" -maxdepth 4 -print
