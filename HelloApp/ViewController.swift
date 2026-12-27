@@ -1,7 +1,7 @@
 import UIKit
 
 final class ViewController: UIViewController {
-    private let meowBadgeView = MeowBadgeView(frame: .zero)
+    private let dynamicIslandPlaque = DynamicIslandPlaqueView()
     private let helloLabel = UILabel()
     private let glassCard = LiquidGlassView(frame: .zero)
     private let glassTitleLabel = UILabel()
@@ -25,13 +25,13 @@ final class ViewController: UIViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = backgroundColors[backgroundIndex]
+        view.insertSubview(dynamicIslandPlaque, at: 0)
 
         setupLabels()
         setupButtons()
         setupGlassCard()
 
         let stack = UIStackView(arrangedSubviews: [
-            meowBadgeView,
             helloLabel,
             glassCard,
             meowButton,
@@ -64,9 +64,13 @@ final class ViewController: UIViewController {
             stack.bottomAnchor.constraint(equalTo: scrollView.bottomAnchor, constant: -12),
             stack.widthAnchor.constraint(equalTo: scrollView.widthAnchor),
 
-            meowBadgeView.heightAnchor.constraint(equalToConstant: 170),
             glassCard.heightAnchor.constraint(equalToConstant: 132)
         ])
+    }
+
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        dynamicIslandPlaque.layoutForDynamicIsland(in: view)
     }
 
     private func setupLabels() {
