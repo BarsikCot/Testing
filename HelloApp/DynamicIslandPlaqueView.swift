@@ -44,12 +44,16 @@ enum CutoutDevice {
 }
 
 /// A screenshot-visible plaque placed in the physical notch/Dynamic Island area.
-/// The cutout composites above app content; the plaque and its contents are
-/// aligned with the status-bar line and can be revealed in a screenshot.
+/// Its center follows the real status-bar line, and its contents are centered
+/// horizontally as one group.
 final class DynamicIslandPlaqueView: UIView {
     private let imageView = UIImageView()
     private let label = UILabel()
-    private let row = UIStackView()
+
+    private var centerXConstraint: NSLayoutConstraint?
+    private var centerYConstraint: NSLayoutConstraint?
+    private var widthConstraint: NSLayoutConstraint?
+    private var heightConstraint: NSLayoutConstraint?
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -79,21 +83,8 @@ final class DynamicIslandPlaqueView: UIView {
         label.textColor = .black
         label.translatesAutoresizingMaskIntoConstraints = false
 
-        row.axis = .horizontal
-        row.alignment = .center
-        row.spacing = 4
-        row.translatesAutoresizingMaskIntoConstraints = false
-        row.addArrangedSubview(imageView)
-        row.addArrangedSubview(label)
-        addSubview(row)
-
-        NSLayoutConstraint.activate([
-            row.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 6),
-            row.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -6),
-            row.centerYAnchor.constraint(equalTo: centerYAnchor),
-            imageView.widthAnchor.constraint(equalToConstant: 20),
-            imageView.heightAnchor.constraint(equalToConstant: 20)
-        ])
+        addSubview(imageView)
+        addSubview(label)
     }
 
     func layoutForCutout(in container: UIView) {
@@ -108,6 +99,18 @@ final class DynamicIslandPlaqueView: UIView {
             return
         }
 
+        if centerXConstraint == nil {
+            let centerX = centerXAnchor.constraint(equalTo: container.centerXAnchor)
+            let centerY = centerYAnchor.constraint(equalTo: container.topAnchor)
+            let width = widthAnchor.constraint(equalToConstant: 100)
+            let height = heightAnchor.constraint(equalToConstant: 20)
+            centerXConstraint = centerX
+            centerYConstraint = centerY
+            widthConstraint = width
+            heightConstraint = height
+            NSLayoutConstraint.activate([centerX, centerY, width, height])
+        }
+
         let width = min(
             CutoutDevice.plaqueWidth(screenWidth: screenWidth),
             screenWidth - 32
@@ -115,22 +118,52 @@ final class DynamicIslandPlaqueView: UIView {
         let height = isDynamicIsland
             ? min(32, topInset * 0.52)
             : min(24, topInset * 0.48)
-        // Center the plaque on the status-bar line, not at the top edge.
-        let statusBarCenter = topInset * 0.45
-        let y = max(0, statusBarCenter - height / 2)
 
-        frame = CGRect(
-            x: (screenWidth - width) / 2,
-            y: y,
-            width: width,
-            height: height
-        )
+        // Use the actual status-bar frame when UIKit provides it. This keeps
+        // the plaque on the same horizontal line as time/Wi-Fi/battery icons.
+        let statusBarFrame = UIApplication.shared.statusBarFrame
+        let statusBarCenter = statusBarFrame.height > 0
+            ? statusBarFrame.midY
+            : topInset * 0.5
+
+        centerYConstraint?.constant = statusBarCenter
+        widthConstraint?.constant = width
+        heightConstraint?.constant = height
         layer.cornerRadius = height / 2
         label.font = UIFont.systemFont(
             ofSize: max(12, min(18, height * 0.55)),
             weight: .bold
         )
         isHidden = false
+        setNeedsLayout()
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+
+        let imageSide: CGFloat = 20
+        let spacing: CGFloat = 4
+        let labelSize = label.intrinsicContentSize
+        let imageWidth = imageView.isHidden ? 0 : imageSide + spacing
+        let contentWidth = imageWidth + labelSize.width
+        var x = max(0, (bounds.width - contentWidth) / 2)
+
+        if !imageView.isHidden {
+            imageView.frame = CGRect(
+                x: x,
+                y: (bounds.height - imageSide) / 2,
+                width: imageSide,
+                height: imageSide
+            )
+            x += imageSide + spacing
+        }
+
+        label.frame = CGRect(
+            x: x,
+            y: (bounds.height - labelSize.height) / 2,
+            width: labelSize.width,
+            height: labelSize.height
+        )
     }
 
     private static func loadBoxerImage() -> UIImage? {
