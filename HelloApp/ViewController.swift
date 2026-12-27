@@ -70,7 +70,7 @@ final class ViewController: UIViewController {
 
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
-        dynamicIslandPlaque.layoutForDynamicIsland(in: view)
+        dynamicIslandPlaque.layoutForCutout(in: view)
     }
 
     private func setupLabels() {
