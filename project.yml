@@ -13,6 +13,7 @@ targets:
     resources:
       - path: Assets/meow_badge.png
       - path: Assets/meow_badge.svg
+      - path: Assets/boxer.png
     info:
       path: HelloApp/Info.plist
       properties:

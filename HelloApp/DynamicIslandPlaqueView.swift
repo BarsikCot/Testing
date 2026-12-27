@@ -44,10 +44,12 @@ enum CutoutDevice {
 }
 
 /// A screenshot-visible plaque placed in the physical notch/Dynamic Island area.
-/// The system cutout composites above app content, so the plaque is physically
-/// covered on-device; a screenshot can reveal it when the cutout is not captured.
+/// The cutout composites above app content; the plaque and its contents are
+/// aligned with the status-bar line and can be revealed in a screenshot.
 final class DynamicIslandPlaqueView: UIView {
+    private let imageView = UIImageView()
     private let label = UILabel()
+    private let row = UIStackView()
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -67,15 +69,30 @@ final class DynamicIslandPlaqueView: UIView {
         accessibilityElementsHidden = true
         isHidden = true
 
+        imageView.contentMode = .scaleAspectFit
+        imageView.image = DynamicIslandPlaqueView.loadBoxerImage()
+        imageView.isHidden = imageView.image == nil
+        imageView.translatesAutoresizingMaskIntoConstraints = false
+
         label.text = "Meow"
         label.textAlignment = .center
         label.textColor = .black
         label.translatesAutoresizingMaskIntoConstraints = false
-        addSubview(label)
+
+        row.axis = .horizontal
+        row.alignment = .center
+        row.spacing = 4
+        row.translatesAutoresizingMaskIntoConstraints = false
+        row.addArrangedSubview(imageView)
+        row.addArrangedSubview(label)
+        addSubview(row)
 
         NSLayoutConstraint.activate([
-            label.centerXAnchor.constraint(equalTo: centerXAnchor),
-            label.centerYAnchor.constraint(equalTo: centerYAnchor)
+            row.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 6),
+            row.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -6),
+            row.centerYAnchor.constraint(equalTo: centerYAnchor),
+            imageView.widthAnchor.constraint(equalToConstant: 20),
+            imageView.heightAnchor.constraint(equalToConstant: 20)
         ])
     }
 
@@ -98,9 +115,9 @@ final class DynamicIslandPlaqueView: UIView {
         let height = isDynamicIsland
             ? min(32, topInset * 0.52)
             : min(24, topInset * 0.48)
-        let y = isDynamicIsland
-            ? max(4, (topInset - height) / 2 - 4)
-            : 2
+        // Center the plaque on the status-bar line, not at the top edge.
+        let statusBarCenter = topInset * 0.45
+        let y = max(0, statusBarCenter - height / 2)
 
         frame = CGRect(
             x: (screenWidth - width) / 2,
@@ -110,9 +127,26 @@ final class DynamicIslandPlaqueView: UIView {
         )
         layer.cornerRadius = height / 2
         label.font = UIFont.systemFont(
-            ofSize: max(12, min(18, height * 0.52)),
+            ofSize: max(12, min(18, height * 0.55)),
             weight: .bold
         )
         isHidden = false
+    }
+
+    private static func loadBoxerImage() -> UIImage? {
+        if let image = UIImage(named: "boxer") {
+            return image
+        }
+        if let url = Bundle.main.url(forResource: "boxer", withExtension: "png") {
+            return UIImage(contentsOfFile: url.path)
+        }
+        if let url = Bundle.main.url(
+            forResource: "boxer",
+            withExtension: "png",
+            subdirectory: "Assets"
+        ) {
+            return UIImage(contentsOfFile: url.path)
+        }
+        return nil
     }
 }
