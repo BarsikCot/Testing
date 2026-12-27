@@ -36,7 +36,7 @@ final class TelegramChatViewController: UIViewController, UITableViewDataSource,
         NotificationCenter.default.addObserver(
             self,
             selector: #selector(keyboardWillChangeFrame(_:)),
-            name: UIKeyboard.willChangeFrameNotification,
+            name: UIResponder.keyboardWillChangeFrameNotification,
             object: nil
         )
     }
@@ -158,18 +158,18 @@ final class TelegramChatViewController: UIViewController, UITableViewDataSource,
     }
 
     @objc private func keyboardWillChangeFrame(_ notification: Notification) {
-        guard let frameValue = notification.userInfo?[UIKeyboard.frameEndUserInfoKey] as? NSValue,
-              let durationValue = notification.userInfo?[UIKeyboard.animationDurationUserInfoKey] as? NSNumber,
-              let curveValue = notification.userInfo?[UIKeyboard.animationCurveUserInfoKey] as? NSNumber else {
+        guard let frameValue = notification.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? NSValue,
+              let durationValue = notification.userInfo?[UIResponder.keyboardAnimationDurationUserInfoKey] as? NSNumber,
+              let curveValue = notification.userInfo?[UIResponder.keyboardAnimationCurveUserInfoKey] as? NSNumber else {
             return
         }
         let keyboardFrame = view.convert(frameValue.cgRectValue, from: nil)
-        let overlap = max(0, view.bounds.maxY - keyboardFrame.minY)
+        let overlap = max(CGFloat(0), view.bounds.maxY - keyboardFrame.minY)
         inputBottomConstraint?.constant = -overlap
         UIView.animate(
             withDuration: durationValue.doubleValue,
             delay: 0,
-            options: UIView.animationOptions(curve: curveValue.uintValue)
+            options: UIView.AnimationOptions(rawValue: curveValue.uintValue << 16)
         ) {
             self.view.layoutIfNeeded()
         }
@@ -179,11 +179,5 @@ final class TelegramChatViewController: UIViewController, UITableViewDataSource,
         let alert = UIAlertController(title: "Telegram", message: error.localizedDescription, preferredStyle: .alert)
         alert.addAction(UIAlertAction(title: "OK", style: .default))
         present(alert, animated: true)
-    }
-}
-
-private extension UIView.AnimationOptions {
-    init(curve: UInt) {
-        self.init(rawValue: curve << 16)
     }
 }
