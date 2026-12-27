@@ -78,7 +78,7 @@ final class DynamicIslandPlaqueView: UIView {
         imageView.isHidden = imageView.image == nil
         imageView.translatesAutoresizingMaskIntoConstraints = false
 
-        label.text = "Meow"
+        label.text = "KissClient"
         label.textAlignment = .center
         label.textColor = .black
         label.translatesAutoresizingMaskIntoConstraints = false
@@ -111,13 +111,14 @@ final class DynamicIslandPlaqueView: UIView {
             NSLayoutConstraint.activate([centerX, centerY, width, height])
         }
 
+        let scale: CGFloat = 0.9
         let width = min(
-            CutoutDevice.plaqueWidth(screenWidth: screenWidth),
+            CutoutDevice.plaqueWidth(screenWidth: screenWidth) * scale,
             screenWidth - 32
         )
-        let height = isDynamicIsland
+        let height = (isDynamicIsland
             ? min(32, topInset * 0.52)
-            : min(24, topInset * 0.48)
+            : min(24, topInset * 0.48)) * scale
 
         // Use the actual status-bar frame when UIKit provides it. This keeps
         // the plaque on the same horizontal line as time/Wi-Fi/battery icons.
@@ -131,7 +132,7 @@ final class DynamicIslandPlaqueView: UIView {
         heightConstraint?.constant = height
         layer.cornerRadius = height / 2
         label.font = UIFont.systemFont(
-            ofSize: max(12, min(18, height * 0.55)),
+            ofSize: max(10, min(18, height * 0.52)),
             weight: .bold
         )
         isHidden = false
@@ -141,8 +142,8 @@ final class DynamicIslandPlaqueView: UIView {
     override func layoutSubviews() {
         super.layoutSubviews()
 
-        let imageSide: CGFloat = 20
-        let spacing: CGFloat = 4
+        let imageSide = min(20, bounds.height * 0.85)
+        let spacing: CGFloat = 3
         let labelSize = label.intrinsicContentSize
         let imageWidth = imageView.isHidden ? 0 : imageSide + spacing
         let contentWidth = imageWidth + labelSize.width
