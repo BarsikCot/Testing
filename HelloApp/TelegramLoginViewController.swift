@@ -336,16 +336,20 @@ final class TelegramLoginViewController: UIViewController {
     }
 
     @objc private func keyboardWillChangeFrame(_ notification: Notification) {
-        guard let frame = notification.userInfo?[UIKeyboard.frameEndUserInfoKey] as? CGRect,
-              let duration = notification.userInfo?[UIKeyboard.animationDurationUserInfoKey] as? TimeInterval,
-              let curveValue = notification.userInfo?[UIKeyboard.animationCurveUserInfoKey] as? UInt else {
+        guard let frameValue = notification.userInfo?[UIKeyboard.frameEndUserInfoKey] as? NSValue,
+              let durationValue = notification.userInfo?[UIKeyboard.animationDurationUserInfoKey] as? NSNumber,
+              let curveValue = notification.userInfo?[UIKeyboard.animationCurveUserInfoKey] as? NSNumber else {
             return
         }
-        let keyboardFrame = view.convert(frame, from: nil)
+        let keyboardFrame = view.convert(frameValue.cgRectValue, from: nil)
         let overlap = max(0, view.bounds.maxY - keyboardFrame.minY)
         scrollView.contentInset.bottom = overlap
         scrollView.verticalScrollIndicatorInsets.bottom = overlap
-        UIView.animate(withDuration: duration, delay: 0, options: UIView.AnimationOptions(rawValue: curveValue << 16)) {
+        UIView.animate(
+            withDuration: durationValue.doubleValue,
+            delay: 0,
+            options: UIView.AnimationOptions(rawValue: curveValue.uintValue << 16)
+        ) {
             self.view.layoutIfNeeded()
         }
     }

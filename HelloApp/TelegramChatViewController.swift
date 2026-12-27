@@ -158,15 +158,19 @@ final class TelegramChatViewController: UIViewController, UITableViewDataSource,
     }
 
     @objc private func keyboardWillChangeFrame(_ notification: Notification) {
-        guard let frame = notification.userInfo?[UIKeyboard.frameEndUserInfoKey] as? CGRect,
-              let duration = notification.userInfo?[UIKeyboard.animationDurationUserInfoKey] as? TimeInterval,
-              let curve = notification.userInfo?[UIKeyboard.animationCurveUserInfoKey] as? UInt else {
+        guard let frameValue = notification.userInfo?[UIKeyboard.frameEndUserInfoKey] as? NSValue,
+              let durationValue = notification.userInfo?[UIKeyboard.animationDurationUserInfoKey] as? NSNumber,
+              let curveValue = notification.userInfo?[UIKeyboard.animationCurveUserInfoKey] as? NSNumber else {
             return
         }
-        let keyboardFrame = view.convert(frame, from: nil)
+        let keyboardFrame = view.convert(frameValue.cgRectValue, from: nil)
         let overlap = max(0, view.bounds.maxY - keyboardFrame.minY)
         inputBottomConstraint?.constant = -overlap
-        UIView.animate(withDuration: duration, delay: 0, options: UIView.animationOptions(curve: curve)) {
+        UIView.animate(
+            withDuration: durationValue.doubleValue,
+            delay: 0,
+            options: UIView.animationOptions(curve: curveValue.uintValue)
+        ) {
             self.view.layoutIfNeeded()
         }
     }
