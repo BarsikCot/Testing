@@ -1,0 +1,11 @@
+# Сгенерированный XcodeGen проект
+HelloApp.xcodeproj
+
+# Артефакты сборки
+build/
+*.ipa
+DerivedData/
+
+# Xcode локальные файлы
+.DS_Store
+*.xcuserstate
