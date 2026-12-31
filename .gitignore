@@ -1,15 +1,13 @@
-# Сгенерированный XcodeGen проект
-HelloApp.xcodeproj
+# Generated XcodeGen project
+HelloApp.xcodeproj/
 
-# Артефакты сборки
+# Build artifacts
 build/
 *.ipa
 DerivedData/
 
-# Xcode локальные файлы
+# Xcode local files
 .DS_Store
 *.xcuserstate
 
-# Локальные учётные данные Telegram не должны попадать в Git
-**/TelegramConfig.plist
 __pycache__/

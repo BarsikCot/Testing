@@ -1,8 +1,7 @@
 import UIKit
 
 @main
-class AppDelegate: UIResponder, UIApplicationDelegate {
-
+final class AppDelegate: UIResponder, UIApplicationDelegate {
     var window: UIWindow?
 
     func application(
@@ -13,9 +12,5 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         window?.rootViewController = ViewController()
         window?.makeKeyAndVisible()
         return true
-    }
-
-    func applicationWillTerminate(_ application: UIApplication) {
-        TelegramService.shared.shutdown()
     }
 }

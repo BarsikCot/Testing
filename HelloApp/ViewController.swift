@@ -1,9 +1,8 @@
 import UIKit
 
 final class ViewController: UIViewController {
-    private let dynamicIslandPlaque = DynamicIslandPlaqueView()
+    private let eclipsePlaque = DynamicIslandPlaqueView(frame: .zero)
     private let appNavigationController = UINavigationController()
-    private var showingChats = false
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -15,43 +14,15 @@ final class ViewController: UIViewController {
         view.addSubview(appNavigationController.view)
         appNavigationController.didMove(toParent: self)
 
-        view.addSubview(dynamicIslandPlaque)
-        TelegramService.shared.start()
-        updateRootViewController()
+        appNavigationController.setViewControllers([OnboardingViewController()], animated: false)
+        appNavigationController.setNavigationBarHidden(true, animated: false)
 
-        NotificationCenter.default.addObserver(
-            self,
-            selector: #selector(authorizationDidChange),
-            name: .telegramAuthorizationDidChange,
-            object: nil
-        )
+        view.addSubview(eclipsePlaque)
     }
 
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
-        dynamicIslandPlaque.layoutForCutout(in: view)
-        view.bringSubviewToFront(dynamicIslandPlaque)
-    }
-
-    deinit {
-        NotificationCenter.default.removeObserver(self)
-    }
-
-    @objc private func authorizationDidChange() {
-        updateRootViewController()
-    }
-
-    private func updateRootViewController() {
-        let isReady = TelegramService.shared.authorizationState == .ready
-        guard isReady != showingChats || appNavigationController.viewControllers.isEmpty else {
-            return
-        }
-
-        showingChats = isReady
-        let rootViewController: UIViewController = isReady
-            ? TelegramChatsViewController()
-            : TelegramLoginViewController()
-        appNavigationController.setViewControllers([rootViewController], animated: false)
-        appNavigationController.setNavigationBarHidden(!isReady, animated: false)
+        eclipsePlaque.layoutForCutout(in: view)
+        view.bringSubviewToFront(eclipsePlaque)
     }
 }

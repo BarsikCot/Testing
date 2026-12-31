@@ -2,7 +2,7 @@ name: Build IPA
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, arena/59df0534-testing ]
   workflow_dispatch:
 
 jobs:
@@ -14,59 +14,26 @@ jobs:
 
       - name: Install XcodeGen
         run: |
-          install_xcodegen() {
-            set -e
-            mkdir -p "$RUNNER_TEMP/xcodegen"
-            curl -fL --retry 3 --connect-timeout 15 \
-              https://github.com/yonaskolb/XcodeGen/releases/download/2.49.1/xcodegen.zip \
-              -o "$RUNNER_TEMP/xcodegen.zip"
-            unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP/xcodegen"
-            unzip -l "$RUNNER_TEMP/xcodegen.zip" | head -40
-            xcodegen_binary="$(find "$RUNNER_TEMP/xcodegen" -type f -iname xcodegen -print -quit)"
-            if [ -z "$xcodegen_binary" ]; then
-              echo "XcodeGen binary was not found in the release archive." >&2
-              find "$RUNNER_TEMP/xcodegen" -maxdepth 4 -print
-              return 1
-            fi
-            chmod +x "$xcodegen_binary"
-            export PATH="$(dirname "$xcodegen_binary"):$PATH"
-            echo "$(dirname "$xcodegen_binary")" >> "$GITHUB_PATH"
-            xcodegen --version
-          }
-          set +e
-          output="$(install_xcodegen 2>&1)"
-          status=$?
-          printf '%s\n' "$output"
-          if [ "$status" -ne 0 ]; then
-            message="$(printf '%s' "$output" | tr '\n' ' ' | sed 's/%/%25/g; s/\r/%0D/g')"
-            echo "::error title=XcodeGen install::${message}"
+          mkdir -p "$RUNNER_TEMP/xcodegen"
+          curl -fL --retry 3 --connect-timeout 15 \
+            https://github.com/yonaskolb/XcodeGen/releases/download/2.49.1/xcodegen.zip \
+            -o "$RUNNER_TEMP/xcodegen.zip"
+          unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP/xcodegen"
+          xcodegen_binary="$(find "$RUNNER_TEMP/xcodegen" -type f -iname xcodegen -print -quit)"
+          if [ -z "$xcodegen_binary" ]; then
+            echo "XcodeGen binary was not found in the release archive." >&2
+            exit 1
           fi
-          exit "$status"
+          chmod +x "$xcodegen_binary"
+          export PATH="$(dirname "$xcodegen_binary"):$PATH"
+          echo "$(dirname "$xcodegen_binary")" >> "$GITHUB_PATH"
+          xcodegen --version
 
       - name: Generate Xcode project
-        run: |
-          set +e
-          output="$(xcodegen generate 2>&1)"
-          status=$?
-          printf '%s\n' "$output"
-          if [ "$status" -ne 0 ]; then
-            message="$(printf '%s' "$output" | tr '\n' ' ' | sed 's/%/%25/g; s/\r/%0D/g')"
-            echo "::error title=XcodeGen::${message}"
-          fi
-          exit "$status"
-
-      - name: Cache Swift packages
-        uses: actions/cache@v4
-        with:
-          path: ~/Library/Caches/org.swift.swiftpm
-          key: spm-${{ runner.os }}-${{ hashFiles('project.yml') }}
-          restore-keys: |
-            spm-${{ runner.os }}-
+        run: xcodegen generate
 
       - name: Build .app (unsigned)
         run: |
-          set +e
-          log="$RUNNER_TEMP/xcodebuild.log"
           xcodebuild \
             -scheme HelloApp \
             -configuration Release \
@@ -75,22 +42,7 @@ jobs:
             CODE_SIGN_IDENTITY="-" \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGNING_ALLOWED=NO \
-            -derivedDataPath build \
-            2>&1 | tee "$log"
-          status=${PIPESTATUS[0]}
-          if [ "$status" -ne 0 ]; then
-            grep -E 'error:|Error:' "$log" | head -100 | while IFS= read -r line; do
-              message="$(printf '%s' "$line" | sed 's/%/%25/g; s/\r/%0D/g')"
-              echo "::error title=Xcodebuild::${message}"
-            done
-          fi
-          exit "$status"
-
-      - name: Inject Telegram configuration
-        env:
-          TELEGRAM_API_ID: "29384758"
-          TELEGRAM_API_HASH: ${{ secrets.TELEGRAM_API_HASH }}
-        run: python3 Scripts/inject_telegram_config.py build/Build/Products/Release-iphoneos/HelloApp.app
+            -derivedDataPath build
 
       - name: Package IPA
         run: |

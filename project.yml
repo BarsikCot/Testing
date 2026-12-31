@@ -4,34 +4,20 @@ options:
   deploymentTarget:
     iOS: "14.0"
   createIntermediateGroups: true
-packages:
-  TDLibKit:
-    url: https://github.com/Swiftgram/TDLibKit
-    exactVersion: 1.5.2-tdlib-1.8.71-96f502d3
 targets:
   HelloApp:
     type: application
     platform: iOS
     sources:
       - path: HelloApp
-      - path: Assets/meow_badge.png
-        buildPhase: resources
-      - path: Assets/meow_badge.svg
-        buildPhase: resources
-      - path: Assets/boxer.png
-        buildPhase: resources
-    dependencies:
-      - package: TDLibKit
-        product: TDLibKit
     info:
       path: HelloApp/Info.plist
       properties:
         UILaunchScreen: {}
         LSRequiresIPhoneOS: true
+        UIUserInterfaceStyle: Automatic
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
-          - UIInterfaceOrientationLandscapeLeft
-          - UIInterfaceOrientationLandscapeRight
         UIApplicationSupportsIndirectInputEvents: true
     settings:
       base:
