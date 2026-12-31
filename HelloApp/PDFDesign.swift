@@ -66,7 +66,8 @@ enum PDFDesign {
     /// Creates a PDFView showing only the requested vector region. No raster
     /// assets or replacement fonts are generated.
     static func makePDFView(sourceRect: CGRect) -> PDFView? {
-        guard let url = Bundle.main.url(forResource: "Design", withExtension: "pdf"),
+        guard let url = Bundle.main.url(forResource: "Design", withExtension: "pdf")
+                ?? Bundle.main.url(forResource: "Design", withExtension: "pdf", subdirectory: "Assets"),
               let document = PDFDocument(url: url),
               let page = document.page(at: 0) else {
             return nil

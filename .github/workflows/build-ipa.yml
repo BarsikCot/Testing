@@ -33,9 +33,7 @@ jobs:
         run: xcodegen generate
 
       - name: Build .app (unsigned)
-        shell: bash
         run: |
-          set +e
           xcodebuild \
             -scheme HelloApp \
             -configuration Release \
@@ -44,14 +42,7 @@ jobs:
             CODE_SIGN_IDENTITY="-" \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGNING_ALLOWED=NO \
-            -derivedDataPath build > build-xcodebuild.log 2>&1
-          status=$?
-          if [ "$status" -ne 0 ]; then
-            echo "--- xcodebuild errors ---"
-            grep -E -C 4 'error:|warning:|CompileSwift|failed' build-xcodebuild.log | tail -200 || true
-            grep -E 'error:' build-xcodebuild.log | head -40 | sed -e 's/%/%25/g' -e 's/\r/%0D/g' -e 's/^/::error::/' || true
-          fi
-          exit "$status"
+            -derivedDataPath build
 
       - name: Package IPA
         run: |
