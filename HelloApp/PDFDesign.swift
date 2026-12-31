@@ -10,7 +10,7 @@ enum PDFDesignScreen {
 /// artwork already contains its own light/dark background, so preserve its
 /// original pixels and transparency instead.
 private final class DesignPDFView: PDFView {
-    override func drawPage(_ page: PDFPage, to context: CGContext) {
+    override func drawPage(_ page: PDFPage, toContext context: CGContext) {
         page.draw(with: displayBox, to: context)
     }
 }
