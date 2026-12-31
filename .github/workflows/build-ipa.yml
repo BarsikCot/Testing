@@ -49,6 +49,7 @@ jobs:
           if [ "$status" -ne 0 ]; then
             echo "--- xcodebuild errors ---"
             grep -E -C 4 'error:|warning:|CompileSwift|failed' build-xcodebuild.log | tail -200 || true
+            grep -E 'error:' build-xcodebuild.log | head -40 | sed -e 's/%/%25/g' -e 's/\r/%0D/g' -e 's/^/::error::/' || true
           fi
           exit "$status"
 
