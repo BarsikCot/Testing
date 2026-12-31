@@ -1,14 +1,11 @@
 import UIKit
+import PDFKit
 
-/// Theme-aware Eclipse plaque positioned on the physical cutout/status-bar line.
+/// The plaque artwork is a vector crop of the supplied PDF. Its scale follows
+/// the design and its center follows the actual status-bar line.
 final class DynamicIslandPlaqueView: UIView {
-    private let markImageView = UIImageView()
-    private let label = UILabel()
-
-    private var centerXConstraint: NSLayoutConstraint?
-    private var centerYConstraint: NSLayoutConstraint?
-    private var widthConstraint: NSLayoutConstraint?
-    private var heightConstraint: NSLayoutConstraint?
+    private var lightPDFView: PDFView?
+    private var darkPDFView: PDFView?
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -21,95 +18,104 @@ final class DynamicIslandPlaqueView: UIView {
     }
 
     private func setup() {
-        translatesAutoresizingMaskIntoConstraints = false
+        backgroundColor = .clear
+        clipsToBounds = true
         layer.masksToBounds = true
         isUserInteractionEnabled = false
         accessibilityElementsHidden = true
         isHidden = true
 
-        markImageView.contentMode = .scaleAspectFit
-        markImageView.image = UIImage(systemName: "record.circle")?.withRenderingMode(.alwaysTemplate)
-        markImageView.isHidden = markImageView.image == nil
-        markImageView.translatesAutoresizingMaskIntoConstraints = false
+        lightPDFView = PDFDesign.makePDFView(
+            sourceRect: PDFDesign.plaqueRect(for: .onboarding, isDark: false)
+        )
+        darkPDFView = PDFDesign.makePDFView(
+            sourceRect: PDFDesign.plaqueRect(for: .onboarding, isDark: true)
+        )
 
-        label.text = "Eclipse"
-        label.textAlignment = .center
-        label.adjustsFontSizeToFitWidth = true
-        label.minimumScaleFactor = 0.8
-        label.translatesAutoresizingMaskIntoConstraints = false
-
-        addSubview(markImageView)
-        addSubview(label)
+        if let lightPDFView = lightPDFView {
+            addSubview(lightPDFView)
+        }
+        if let darkPDFView = darkPDFView {
+            addSubview(darkPDFView)
+        }
         updateAppearance()
+    }
+
+    private var isDark: Bool {
+        return traitCollection.userInterfaceStyle == .dark
     }
 
     override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
         super.traitCollectionDidChange(previousTraitCollection)
         updateAppearance()
+        setNeedsLayout()
     }
 
     private func updateAppearance() {
-        let isDark = traitCollection.userInterfaceStyle == .dark
-        backgroundColor = isDark ? .white : .black
-        let foreground: UIColor = isDark ? .black : .white
-        label.textColor = foreground
-        markImageView.tintColor = foreground
+        lightPDFView?.isHidden = isDark
+        darkPDFView?.isHidden = !isDark
     }
 
     func layoutForCutout(in container: UIView) {
         let topInset = container.safeAreaInsets.top
-        let screenWidth = container.bounds.width
-
-        guard topInset >= 40, screenWidth >= 142 else {
+        let screenSize = container.bounds.size
+        guard topInset >= 40, screenSize.width > 0, screenSize.height > 0 else {
             isHidden = true
             return
         }
 
-        if centerXConstraint == nil {
-            let centerX = centerXAnchor.constraint(equalTo: container.centerXAnchor)
-            let centerY = centerYAnchor.constraint(equalTo: container.topAnchor)
-            let width = widthAnchor.constraint(equalToConstant: 110)
-            let height = heightAnchor.constraint(equalToConstant: 27)
-            centerXConstraint = centerX
-            centerYConstraint = centerY
-            widthConstraint = width
-            heightConstraint = height
-            NSLayoutConstraint.activate([centerX, centerY, width, height])
-        }
+        // Use the same uniform scale as the PDF screen, without arbitrary
+        // device-specific widths or a separate resized artwork asset.
+        let designScale = min(
+            screenSize.width / PDFDesign.designSize.width,
+            screenSize.height / PDFDesign.designSize.height
+        )
+        let width = PDFDesign.plaqueSize.width * designScale
+        let height = PDFDesign.plaqueSize.height * designScale
 
-        let isDynamicIsland = topInset >= 55
-        let verticalRatio: CGFloat = isDynamicIsland ? 0.55 : 0.70
-        centerYConstraint?.constant = topInset * verticalRatio
-        widthConstraint?.constant = min(110, screenWidth - 32)
-        heightConstraint?.constant = 27
-        layer.cornerRadius = 13.5
-        label.font = .systemFont(ofSize: 15, weight: .semibold)
-        updateAppearance()
+        // This is the same status-bar line as time/Wi-Fi/battery in the
+        // original project, rather than an estimated safe-area position.
+        let statusBarFrame = container.window?.windowScene?.statusBarManager?.statusBarFrame
+            ?? UIApplication.shared.statusBarFrame
+        let statusBarCenter = statusBarFrame.height > 0
+            ? statusBarFrame.midY
+            : topInset * 0.5
+
+        frame = CGRect(
+            x: container.bounds.midX - width / 2,
+            y: statusBarCenter - height / 2,
+            width: width,
+            height: height
+        )
+        layer.cornerRadius = height / 2
         isHidden = false
         setNeedsLayout()
     }
 
     override func layoutSubviews() {
         super.layoutSubviews()
-
-        let imageSide = max(0, min(25, bounds.height - 2))
-        let imageX: CGFloat = 1
-        if !markImageView.isHidden {
-            markImageView.frame = CGRect(
-                x: imageX,
-                y: (bounds.height - imageSide) / 2,
-                width: imageSide,
-                height: imageSide
-            )
+        guard bounds.width > 0, bounds.height > 0 else {
+            return
         }
 
-        let labelX: CGFloat = markImageView.isHidden ? 16 : 36
-        let labelSize = label.intrinsicContentSize
-        label.frame = CGRect(
-            x: labelX,
-            y: (bounds.height - labelSize.height) / 2,
-            width: max(0, bounds.width - labelX - 20),
-            height: labelSize.height
+        // Preserve the PDF plaque's aspect ratio inside its bounding box.
+        let sourceSize = PDFDesign.plaqueSize
+        let scale = min(bounds.width / sourceSize.width, bounds.height / sourceSize.height)
+        let size = CGSize(width: sourceSize.width * scale, height: sourceSize.height * scale)
+        let pdfFrame = CGRect(
+            x: (bounds.width - size.width) / 2,
+            y: (bounds.height - size.height) / 2,
+            width: size.width,
+            height: size.height
         )
+
+        for pdfView in [lightPDFView, darkPDFView] {
+            guard let pdfView = pdfView else { continue }
+            pdfView.frame = pdfFrame
+            if abs(pdfView.scaleFactor - scale) > 0.001 {
+                pdfView.scaleFactor = scale
+            }
+        }
+        updateAppearance()
     }
 }
